@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hireloop
+          POSTGRES_PASSWORD: hireloop_test_pw
+          POSTGRES_DB: hireloop_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      meilisearch:
+        image: getmeili/meilisearch:v1.53
+        env:
+          MEILI_MASTER_KEY: hireloop_test_master_key
+          MEILI_NO_ANALYTICS: true
+        ports:
+          - 7700:7700
+        options: >-
+          --health-cmd "wget -qO- http://localhost:7700/health || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write .env.test
+        # scripts/migrate.mjs is invoked with `node --env-file=.env.test`,
+        # which needs a real file (not just job-level env vars); SvelteKit's
+        # $env/dynamic/private also picks this up for `vitest run --mode test`.
+        run: |
+          cat > .env.test <<'EOF'
+          DATABASE_URL=postgres://hireloop:hireloop_test_pw@localhost:5432/hireloop_test
+          MEILI_HOST=http://localhost:7700
+          MEILI_MASTER_KEY=hireloop_test_master_key
+          MEILI_INDEX=jobs_test
+          EOF
+
+      - name: Apply schema to test database
+        run: npm run db:migrate:test
+
+      - name: Type check
+        run: npm run check
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
