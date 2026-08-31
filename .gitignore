@@ -1,0 +1,28 @@
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local smoke-test artifacts
+*.log
+*_cookies.txt
+
+# Env — everything is ignored except the committed example template.
+# .env.test holds real local credentials (DB password, Meilisearch master
+# key) for this machine's test database, so it must NOT be an exception.
+.env
+.env.*
+!.env.example
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
