@@ -34,6 +34,17 @@ jobs:
         # one with, which made Docker consider the container unhealthy and
         # fail to start. Readiness is instead polled from the runner below.
 
+    env:
+      # `npm run build`'s post-build analyse step imports server modules
+      # (e.g. src/lib/server/search.ts) in a plain Node worker that reads
+      # real process.env directly -- it doesn't go through SvelteKit's
+      # .env.test loading the way `vitest run --mode test` does. These make
+      # that step (and any other step) see the same values as .env.test.
+      MEILI_HOST: http://localhost:7700
+      MEILI_MASTER_KEY: hireloop_test_master_key
+      MEILI_INDEX: jobs_test
+      DATABASE_URL: postgres://hireloop:hireloop_test_pw@localhost:5432/hireloop_test
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
