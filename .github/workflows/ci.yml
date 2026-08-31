@@ -30,11 +30,9 @@ jobs:
           MEILI_NO_ANALYTICS: true
         ports:
           - 7700:7700
-        options: >-
-          --health-cmd "wget -qO- http://localhost:7700/health || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+        # No --health-cmd here: the meilisearch image has no wget/curl to run
+        # one with, which made Docker consider the container unhealthy and
+        # fail to start. Readiness is instead polled from the runner below.
 
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +55,13 @@ jobs:
           MEILI_MASTER_KEY=hireloop_test_master_key
           MEILI_INDEX=jobs_test
           EOF
+
+      - name: Wait for Meilisearch
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:7700/health && break
+            sleep 2
+          done
 
       - name: Apply schema to test database
         run: npm run db:migrate:test
